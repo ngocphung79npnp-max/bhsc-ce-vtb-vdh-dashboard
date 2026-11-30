@@ -1,0 +1,27 @@
+# Quy trình cập nhật trang tổng kết tháng (Phú Yên – kho 33286)
+
+Anh chỉ cần nhắn "cập nhật" → làm trọn các bước dưới, đẩy lên link, mở trang kiểm tra rồi báo lại.
+
+## Nguồn số
+| Phần trên trang | Nguồn | Cách lấy |
+|---|---|---|
+| Kết quả bảo hành (319) | report.mwgroup.vn/home/dashboard/319 | API `/Home/FilterDataDynamicReport`, kho `v_STOREID=33286`, tối đa 15 ngày/lần |
+| Đúng hẹn, SCDV, 1Đ1 / trọn đời | report.mwgroup.vn/home/dashboard/3268 | kho 33286, tối đa 7 ngày/lần, tối đa 5 lần/60 giây. SCDV = YCVC 1126, 1194, 1195, 1196, 1197. 1184 → 1 Đổi 1 (3 ngày), 1094 → Bảo hành trọn đời (7 ngày) |
+| Doanh thu Bên Trong | report.mwgroup.vn/home/dashboard/4260 | Loại DV = 1, Dịch vụ = 4, 5, 81; lấy từng ngày; giữ dòng có "Tên kho nhập bill cp" chứa PYE. Đổi tên DV: "CE - Bảo hành tại nhà Chuyển hãng" → "Bảo hành tại nhà Chuyển hãng", "…Chuyển kỹ thuật" → "Bảo hành tại nhà Chuyển kỹ thuật", "CE - Tổng đài tư vấn từ xa (CRM)" → "CE_TAINHA_TUVAN". Ngày có phiếu bill lại (cùng Chứng từ bill + DV đã có ngày khác) thì bỏ |
+| 1 Đổi 1 & BHMR theo siêu thị | File vùng "BC 1Đ1 - BHMR VTB-DH-BTB – SIÊU THỊ T{m}.{yyyy} - đến {dd.mm}.xlsx" anh gửi | Lấy dòng Phú Yên ở sheet CHI TIẾT (cột F:AJ = ngày, AL = số đơn, AM = tình trạng, AN = bán gói nào), chuyển sang khuôn rsm (xem dưới). Không dùng 4252 cho doanh thu 1Đ1 |
+| Sao phục vụ kho | crm.thegioididong.com/diem-phuc-vu-tan-tam | Khu vực BHSC → BHSC CE - Vùng Duyên Hải → kho 33286 → Điểm hài lòng BHTN → Kiểm tra. Ghi vào `seed.saoKho` |
+| Sao từng thợ | crm.thegioididong.com/diem-hai-long-ThoDMX | Chỉ xem được trước 8h hoặc sau 18h. Dịch vụ BHSC, phòng ban 1204 (BHSC tại nhà) và 1471 (BDĐK) |
+| KPI sao phục vụ T11/2026 | anh báo | 3,90 → `seed.meta.kpiPv` |
+
+## Khuôn rsm (file vùng → PIPE)
+- Sheet `TỔNG QUAN`: dòng 2 phải có chữ, dòng 3 = `[None,'Ngày chốt',<ngày chốt>,…,<cột H>=0.45]`, dòng 4 = `[None,'Phú Yên','33286 – VDH_PYE Tuy Hòa']`.
+- Sheet `CHI TIẾT`: dòng 'I.', dòng tiêu đề 'MIỀN', 2 dòng kho (cột E = '1 Đổi 1' / 'Bảo Hành Mở Rộng', F:AJ ngày, AM số đơn), dòng 'IV.', dòng 'MIỀN', rồi từng siêu thị (C mã, D tên, E gói, F:AJ ngày, AM số đơn, AN tình trạng, AO bán gói nào).
+- Sau khi chạy PIPE đặt `rsm.tq.tgD11 = tgBh = None` nếu chưa có target.
+
+## Chạy
+```
+node tools/pipe_run.js <tháng> <năm> <ngày chốt> r.json "data 319 YYYY-MM.xlsx" "DATA 3268 ….xlsx" "DATA 4260 ….xlsx" "BÁO CÁO DOANH THU 1Đ1 - BHMR … (PYE).xlsx"
+```
+Rồi ghi `thang/YYYY-MM/seed.json` (giữ tên thợ theo roster cũ, thêm `meta.kpiPv`, `saoKho`), chạy `python3 tools/dung_thang.py`, commit, push, mở `…/thang/YYYY-MM/?v=<số bất kỳ>#tongquan` kiểm tra.
+
+Ngày chốt doanh thu = ngày cuối mà 4260 có phiếu (thường là hôm qua).
