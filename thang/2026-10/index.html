@@ -735,7 +735,7 @@ const PIPE = (() => {
               ngh: D(g('Ngày giao hàng')), ht: D(g('Thời gian hoàn tất giao hàng')) || D(g('Thời gian kết thúc')), tt: NFC(g('Trạng thái vận đơn')),
               gtc: N(g('Giao hàng thành công')), tien: N(g('Tổng tiền')), ds: NFC(g('Danh sách giao hàng')), doi: NFC(g('Có đổi giờ giao')),
               nd: NFC(g('Nội dung thay đổi lịch hẹn')), dp: S(g('Điều phối')) + ' - ' + NFC(g('Tên nhân viên điều phối')), kdd, mk,
-              sp: NFC(g('Tên sản phẩm chính') ?? g('Tên sản phẩm'))
+              sp: NFC(g('Tên sản phẩm chính') ?? g('Tên sản phẩm')), tao: D(g('Giờ tạo đơn'))
             });
             vote(F);
             info.kept++;
@@ -995,7 +995,19 @@ const PIPE = (() => {
       const mine = all.filter(x => x.code === T);
       const vung = all.filter(x => VUNG.includes(x.code));
       jc[lt] = { ...jcAgg(mine, f, s), vung: jcAgg(vung, f, s), fast: f, std: s,
-        list: mine.map(x => ({ ma: x.ma, tao: x.tao, dong: x.dong, ht: x.ht, sp: x.sp, kho: x.kho, ngay: ((x.ht || x.dong) - x.tao) / 86400000, ch: x.ch, hxl: x.ch ? x.hxl : '' })) };
+        list: mine.map(x => ({ ma: x.ma, tao: x.tao, dong: x.dong, ht: x.ht, sp: x.sp, kho: x.kho, ngay: ((x.ht || x.dong) - x.tao) / 86400000, ch: x.ch, hxl: x.ch ? x.hxl : '' })), src: 'jc' };
+    }
+    // Không có file jobcard → lấy vận đơn 3268: 1184 (thẩm định 1 đổi 1 tại nhà) → 1Đ1, 1094 (bảo hành trọn đời) → trọn đời.
+    // Thời gian = Giờ tạo đơn → Thời gian hoàn tất giao hàng; chỉ đơn đã kết thúc, hoàn tất trong tháng.
+    for (const [lt, yc] of [['d11', '1184'], ['td', '1094']]) {
+      if (jc[lt].tong) continue;
+      const rows = vds.filter(x => x.yc === yc && x.mk === KBH && x.tao && x.ht && DONE.has(x.tt) && x.ht.getTime() >= first && inMd(x.ht))
+        .map(x => ({ ma: x.vd, tao: x.tao, dong: x.ht, ht: x.ht, sp: x.sp, kho: x.ds, ch: false, hxl: '' }));
+      if (!rows.length) continue;
+      const a = jcAgg(rows, jc[lt].fast, jc[lt].std);
+      const dang = vds.filter(x => x.yc === yc && x.mk === KBH && !DONE.has(x.tt)).length;
+      jc[lt] = { ...a, vung: { tong: 0, n1: 0, n2: 0, tb: null }, fast: jc[lt].fast, std: jc[lt].std, src: 'vd', dang,
+        list: rows.map(x => ({ ...x, ngay: (x.ht - x.tao) / 86400000 })) };
     }
 
     // ---- góp ý ----
@@ -1174,7 +1186,7 @@ function buildModel(R, cfg) {
 
   // ---------- chất lượng bên ngoài (jobcard) ----------
   const jb = (lab, muc, j) => ({ lab, muc, tong: j.tong, n1: j.n1, n2: j.n2, ty1: j.tong ? j.n1 / j.tong : null, ty2: j.tong ? j.n2 / j.tong : null, tb: j.tb,
-    vung: j.vung && j.vung.tong ? j.vung.n1 / j.vung.tong : null, dg: j.tong ? (j.n1 / j.tong >= 0.98 ? 'ĐẠT' : 'CHƯA ĐẠT') : '', fast: j.fast, std: j.std, list: j.list });
+    vung: j.vung && j.vung.tong ? j.vung.n1 / j.vung.tong : null, dg: j.tong ? (j.n1 / j.tong >= 0.98 ? 'ĐẠT' : 'CHƯA ĐẠT') : '', fast: j.fast, std: j.std, list: j.list, src: j.src, dang: j.dang });
   const bnq = [jb('1 ĐỔI 1 – Thợ ĐMX (tại nhà)', '98% trong 3 ngày', R.jc.d11), jb('BẢO HÀNH TRỌN ĐỜI', '98% trong 7 ngày', R.jc.td)];
 
   // ---------- siêu thị ----------
@@ -2025,7 +2037,7 @@ if (typeof module !== 'undefined') module.exports = PPT;
       <tr class="tot"><td class="l" colspan="2">ĐÁNH GIÁ CHUNG</td><td colspan="4" class="c">${m.critOk} / ${m.critN} ĐẠT</td>${[0, 1, 2, 3].map(i => { const v = m.crit.filter(c => c.weeks[i] != null); return `<td class="c">${v.length ? v.filter(c => c.wdg[i] === 'ĐẠT').length + ' / ' + v.length : '–'}</td>`; }).join('')}</tr>
       </tbody></table></div></div>`;
     // bên ngoài + sao
-    h += `<div class="grid g2"><div class="card"><div class="card-h"><h2>II. Chất lượng bên ngoài</h2><span class="sub">Jobcard đã hoàn tất, ngày đóng từ 01/${m.me.thang}</span></div><div class="tw"><table class="t"><thead><tr><th class="l">Loại jobcard</th><th>Mục tiêu</th><th>Đã HT</th><th>Đúng 3N/7N</th><th>Tỷ lệ</th><th>Đúng 6N/14N</th><th>Tỷ lệ</th><th>TG TB (ngày)</th><th>TB vùng</th><th>Đánh giá</th></tr></thead><tbody>
+    h += `<div class="grid g2"><div class="card"><div class="card-h"><h2>II. Chất lượng bên ngoài</h2><span class="sub">${m.bnq.some(j => j.src === 'vd') ? `Vận đơn 3268 kho ${m.me.khoBH || 33286}: 1184 → 1 Đổi 1 · 1094 → Trọn đời · đã kết thúc, hoàn tất từ 01/${m.me.thang} · tính từ giờ tạo đơn đến hoàn tất${m.bnq.some(j => j.dang) ? ` · đang xử lý: ${m.bnq.map(j => j.dang || 0).join(' / ')}` : ''}` : `Jobcard đã hoàn tất, ngày đóng từ 01/${m.me.thang}`}</span></div><div class="tw"><table class="t"><thead><tr><th class="l">Loại jobcard</th><th>Mục tiêu</th><th>Đã HT</th><th>Đúng 3N/7N</th><th>Tỷ lệ</th><th>Đúng 6N/14N</th><th>Tỷ lệ</th><th>TG TB (ngày)</th><th>TB vùng</th><th>Đánh giá</th></tr></thead><tbody>
       ${m.bnq.map(b => `<tr><td class="l"><b>${b.lab}</b></td><td class="c">${b.muc}</td><td>${F.vi(b.tong)}</td><td>${F.vi(b.n1)}</td><td>${F.pct(b.ty1)}</td><td>${F.vi(b.n2)}</td><td>${F.pct(b.ty2)}</td><td>${b.tb == null ? '–' : F.vi(b.tb, 2)}</td><td>${F.pct(b.vung)}</td><td class="c">${b.dg ? pill(b.dg) : '–'}</td></tr>`).join('')}
       </tbody></table></div></div>
       <div class="card"><div class="card-h"><h2>III. Sao phục vụ</h2><span class="sub">${sao.has ? `${sao.tot.n} thợ · gộp BHSC + BDĐK · ${sao.tot.loi ? 'đã trừ ' + sao.tot.loi + ' phiếu góp ý' : 'không có phiếu trừ điểm'}` : 'chưa có file sao'}</span></div>
