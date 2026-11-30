@@ -882,7 +882,7 @@ const PIPE = (() => {
     // ---- vận đơn: SCDV + đúng hẹn + tổng đơn bảo hành ----
     const vds = [...A.vd.values()];
     const sc = vds.filter(x => tinhCode(x.kdd) === T && /BHSC CE/i.test(x.kdd) && (!x.ngh || (inMd(x.ngh) && x.ngh.getUTCDate() <= CHOT)));
-    const scR = sc.map(x => ({ ...x, pl: SC_CO.has(x.yc) ? 'co' : SC_BO.has(x.yc) ? 'bo' : SC_KL.has(x.yc) ? 'kl' : 'khac', u: firstUid(x.ds) }));
+    const scR = sc.map(x => ({ ...x, pl: SC_CO.has(x.yc) ? 'co' : SC_BO.has(x.yc) ? 'bo' : SC_KL.has(x.yc) ? 'kl' : 'khac', u: firstUid(x.ds) })).filter(x => x.pl !== 'khac');   // SCDV chỉ gồm YCVC 1126, 1194, 1195, 1196, 1197
     const scDaily = new Array(31).fill(0); let scDone = 0;
     for (const x of scR) if (DONE.has(x.tt) && x.ht && inMd(x.ht) && x.pl !== 'khac') { scDaily[x.ht.getUTCDate() - 1] += x.tien; scDone++; }
     const scAgg = rows => {
@@ -1362,7 +1362,7 @@ const EXP = (() => {
     const s = m.scdv;
     ws = wb.sheet('CHI TIẾT SCDV', { cols: [2, 6, 40, 11, 10, 9, 13, 10, 12, 10, 13, 10, 14, 14, 10, 18, 2], freeze: 'A5', tab: '7030A0' });
     banner(ws, 1, 1, 15, `CHI TIẾT SCDV – SỬA CHỮA DỊCH VỤ TẠI NHÀ – KHO ${TN} (${m.cfg.khoTen || me.khoBH}) – ${TH}`, 34);
-    sub(ws, 2, 1, 15, `Theo skill SCDV · lọc trùng Mã vận đơn + Mã đơn hàng vật lý · Có LK = YCVC 1195 · Board = 1196/1197 · Không LK = 1126/1194 · Đơn = Giao hàng thành công · Doanh thu = Tổng tiền · Dự kiến = DT ÷ ${CH} × ${m.DIM}`, 30);
+    sub(ws, 2, 1, 15, `Theo skill SCDV · lọc trùng Mã vận đơn + Mã đơn hàng vật lý · Có LK = YCVC 1195 · Board = 1196/1197 · Không LK = 1126/1194 (chỉ tính YCVC 1126/1194/1195/1196/1197) · Đơn = Giao hàng thành công · Doanh thu = Tổng tiền · Dự kiến = DT ÷ ${CH} × ${m.DIM}`, 30);
     tiles(ws, 4, [['TỔNG ĐƠN SCDV', s.don, INT, `Có LK ${s.co_n} · Board ${s.bo_n} · Không LK ${s.kl_n}`, NAVY, 1, 2], ['DOANH THU THỰC ĐẠT', s.dt, '#,##0.0,," tr"', `lũy kế đến ${dd(CH)}/${dd(me.thang)}`, GREEN, 3, 5],
       [`TARGET THÁNG ${me.thang}`, s.tg, '#,##0.0,," tr"', m.tgSrc.scn, GOLD_D, 6, 8], ['% THỰC ĐẠT', s.tg ? s.dt / s.tg : null, P1, `tiến độ thời gian ${F.pct(m.td)}`, '00A0E2', 9, 11],
       ['% DỰ KIẾN CUỐI THÁNG', s.tg ? s.dk / s.tg : null, P1, `dự kiến ${F.tr(s.dk)}`, NAVY2, 12, 13], ['ĐÁNH GIÁ', s.tg ? (s.dk >= s.tg ? 'ĐẠT' : 'CHƯA ĐẠT') : '–', '@', 'dự kiến so với target', s.tg && s.dk >= s.tg ? GREEN : RED, 14, 15]]);
@@ -2051,7 +2051,7 @@ if (typeof module !== 'undefined') module.exports = PPT;
       `Bên Trong = data 4260, kho điều phối/doanh thu có mã tỉnh ${me.tinh}: Chuyển hãng 7.500đ/phiếu · Chuyển kỹ thuật đủ giá · Tư vấn TMS 4.000đ/phiếu. Đã bỏ Bảo hành tại kho, Sửa chữa có phí.`,
       me.src1d1 === 'rsm' ? `1 Đổi 1 & BHMR lấy đúng số của "${E(m.rsm && m.rsm.title || 'Báo cáo doanh thu 1Đ1 – BHMR')}" (theo kho xuất ${me.khoBH}), cắt đến ngày chốt.` :
         `1 Đổi 1 = 45% giá bán data 1994 (siêu thị mã ${me.tinh}, gồm TGDĐ, kho CN) · BHMR = data chứng nhận dịch vụ, siêu thị theo mã cửa hàng của đơn thiết bị, bỏ chứng nhận đã hủy, mỗi máy 1 gói${L.dup ? ` (đã loại ${L.dup} gói xuất lặp, ${F.tr(L.dupV)})` : ''}.`,
-      `SCDV tại nhà theo skill SCDV: lọc trùng Mã vận đơn + Mã đơn hàng vật lý · Có LK = YCVC 1195 · Board = 1196/1197 · Không LK = 1126/1194 · đơn = Giao hàng thành công, doanh thu = Tổng tiền.`,
+      `SCDV tại nhà theo skill SCDV: lọc trùng Mã vận đơn + Mã đơn hàng vật lý · Có LK = YCVC 1195 · Board = 1196/1197 · Không LK = 1126/1194 (chỉ tính YCVC 1126/1194/1195/1196/1197) · đơn = Giao hàng thành công, doanh thu = Tổng tiền.`,
       `Đúng hẹn tạm tính: vận đơn kho ${me.khoBH}, loại YCVC BHSC, 1 mã vận đơn = 1 đơn, tuần theo lịch hẹn cuối; trễ = giao thực tế sau lịch hẹn cuối. Chưa trừ đơn đổi giờ KH không xác nhận vì chưa có file KSNB.`,
       `Sao phục vụ: tổng điểm = 5★×5 + … + 1★ · tỉ lệ tiếp cận = ĐH đánh giá ÷ notifi · 1 phiếu góp ý ĐÚNG HẸN / TAY NGHỀ / 5S của thợ = trừ 5 đánh giá 5★ (−25 điểm). Xếp loại ≥60% Vượt trội · 50–59% sắp Vượt trội · 30–49% Trung bình · 20–29% TB-Kém · <20% Luân chuyển.`,
     ];
