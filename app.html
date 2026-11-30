@@ -1163,15 +1163,17 @@ function buildModel(R, cfg) {
     cnt: Object.fromEntries(XL.map(([g]) => [g, saoRows.filter(r => r.xl2 === g).length])), cnt0: Object.fromEntries(XL.map(([g]) => [g, saoRows.filter(r => r.xl === g).length])),
     files: R.sao.files };
   sao.py = sao.tot.spv;
-  sao.kpi = cfg.kpi.pv; sao.tlht = sao.py != null ? sao.py / sao.kpi : null; sao.dg = sao.py == null ? '' : sao.py >= sao.kpi ? 'ĐẠT' : 'CHƯA ĐẠT';
+  sao.kho = R.saoKho || null;   // điểm theo kho lấy từ CRM Tận Tâm khi chưa có file sao từng thợ
+  if (!sao.has && sao.kho) sao.py = sao.kho.spv;
+  sao.kpi = (R.meta && R.meta.kpiPv) || cfg.kpi.pv; sao.tlht = sao.py != null ? sao.py / sao.kpi : null; sao.dg = sao.py == null ? '' : sao.py >= sao.kpi ? 'ĐẠT' : 'CHƯA ĐẠT';
 
   // ---------- chất lượng bên trong ----------
   const dm = R.dung.thang, W = R.dung.tuan;
   const ev = (v, k) => v == null ? '' : v >= k ? 'ĐẠT' : 'CHƯA ĐẠT';
   const crit = [];
-  const pv = sao.has ? sao.py : null;
-  crit.push({ key: 'pv', lab: 'PHỤC VỤ (Sao phục vụ)', coso: sao.has ? `Sao phục vụ ${me.tinhName} (data hệ thống)` : 'Chưa có file sao phục vụ', miss: !sao.has,
-    month: pv, kpi: cfg.kpi.pv, fmt: 'sao', weeks: W.map(w => w.tong && pv != null ? pv : null) });
+  const pv = sao.py != null ? sao.py : null;
+  crit.push({ key: 'pv', lab: 'PHỤC VỤ (Sao phục vụ)', coso: sao.has ? `Sao phục vụ ${me.tinhName} (data hệ thống)` : sao.kho ? `CRM Tận Tâm kho ${sao.kho.kho} (${sao.kho.ngay}): điểm 5 sao ${sao.kho.d5} · than phiền ${sao.kho.tp} · ${sao.kho.nhom}` : 'Chưa có file sao phục vụ', miss: pv == null,
+    month: pv, kpi: sao.kpi, fmt: 'sao', weeks: W.map(w => w.tong && pv != null ? pv : null) });
   const dhV = dm.tong ? 1 - dm.tre / dm.tong : null;
   crit.push({ key: 'dh', lab: 'ĐÚNG HẸN (tạm tính)', coso: dm.tong ? `${dm.tre} trễ TMS / ${F.vi(dm.tong)} đơn · chưa trừ KH không XN (thiếu KSNB)` : 'Chưa có data vận đơn kho', miss: !dm.tong,
     month: dhV, kpi: cfg.kpi.dh, fmt: 'pct2', weeks: W.map(w => w.tong ? 1 - w.tre / w.tong : null) });
@@ -2027,7 +2029,7 @@ if (typeof module !== 'undefined') module.exports = PPT;
     let h = `<div class="kpis">
       ${kpiCard({ l: 'Chất lượng bên trong', v: `${m.critOk}<small>/ ${m.critN} đạt</small>`, s: `Đúng hẹn ${F.pct(dh.month, 2)} · KPI ${F.pct(dh.kpi, 1)}`, cls: m.critN ? (m.critOk === m.critN ? 'good' : 'bad') : '', f: m.crit.map(c => `<span class="pill ${c.dg === 'ĐẠT' ? 'good' : c.dg ? 'bad' : ''}">${c.key === 'pv' ? 'Phục vụ' : c.key === 'dh' ? 'Đúng hẹn' : c.key === 'tn' ? 'Tay nghề' : '5S'}</span>`).join('') })}
       ${kpiCard({ l: '1 Đổi 1 – xong trong 3 ngày', v: F.pct(b1.ty1), s: `${b1.n1}/${b1.tong} job · KPI 98% · TB vùng ${F.pct(b1.vung)}`, cls: b1.dg === 'ĐẠT' ? 'good' : b1.dg ? 'bad' : '', f: b1.dg ? pill(b1.dg) : '' })}
-      ${kpiCard({ l: 'Sao phục vụ', v: sao.py != null ? F.vi(sao.py, 2) + '<small>★</small>' : '–', s: sao.has ? `KPI ${F.vi(sao.kpi, 2)} · tiếp cận ${F.pct(sao.tot.tl)}` : 'Chưa có file sao phục vụ', cls: sao.dg === 'ĐẠT' ? 'good' : sao.dg ? 'bad' : '', f: sao.dg ? pill(sao.dg) : '' })}
+      ${kpiCard({ l: 'Sao phục vụ', v: sao.py != null ? F.vi(sao.py, 2) + '<small>★</small>' : '–', s: sao.has ? `KPI ${F.vi(sao.kpi, 2)} · tiếp cận ${F.pct(sao.tot.tl)}` : sao.kho ? `KPI ${F.vi(sao.kpi, 2)} · CRM kho ${sao.kho.kho} · ${sao.kho.dg}/${sao.kho.notifi} KH đánh giá (${F.pct(sao.kho.tl)})` : 'Chưa có file sao phục vụ', cls: sao.dg === 'ĐẠT' ? 'good' : sao.dg ? 'bad' : '', f: sao.dg ? pill(sao.dg) : '' })}
       ${revCard('bt', 'Doanh thu bên trong')}${revCard('bn', 'Doanh thu bên ngoài')}${revCard('tong', 'Tổng doanh thu')}
     </div>`;
     // chất lượng bên trong
@@ -2114,7 +2116,7 @@ if (typeof module !== 'undefined') module.exports = PPT;
   function vNhanVien(m) {
     const s = m.sao;
     const tl = v => v == null ? '–' : `<span class="bar"><i style="width:${Math.min(100, v * 100)}%;background:${v >= 0.6 ? 'var(--xl1)' : v >= 0.5 ? 'var(--xl2)' : v >= 0.3 ? 'var(--xl3)' : 'var(--xl5)'}"></i><span>${F.pct(v)}</span></span>`;
-    let h = s.has ? '' : `<div class="banner">Chưa có file sao phục vụ (.xls xuất hệ thống). Các cột sao đang để trống.</div>`;
+    let h = s.has ? '' : s.kho ? `<div class="banner">Sao phục vụ kho ${s.kho.kho} theo CRM Tận Tâm (${s.kho.ngay}): <b>${F.vi(s.kho.spv, 2)} sao</b> / KPI ${F.vi(s.kpi, 2)} · điểm 5 sao ${s.kho.d5} · than phiền ${s.kho.tp} · ${s.kho.dg}/${s.kho.notifi} KH đánh giá, ${s.kho.s.join(' / ')} (5★→1★). Chưa có file sao từng thợ nên bảng thợ để trống.</div>` : `<div class="banner">Chưa có file sao phục vụ (.xls xuất hệ thống). Các cột sao đang để trống.</div>`;
     h += `<div class="kpis">${kpiCard({ l: 'Sao phục vụ ' + m.me.tinhName, v: s.py != null ? F.vi(s.py, 2) + '<small>★</small>' : '–', s: `KPI ${F.vi(s.kpi, 2)} · TLHT ${F.pct(s.tlht)}`, cls: s.dg === 'ĐẠT' ? 'good' : s.dg ? 'bad' : '', f: s.dg ? pill(s.dg) : '' })}
       ${kpiCard({ l: 'Tỉ lệ tiếp cận', v: F.pct(s.tot.tl2), s: `${F.vi(s.tot.dg)} đánh giá / ${F.vi(s.tot.notifi)} notifi` })}
       ${kpiCard({ l: 'Phiếu bị trừ', v: s.tot.loi, s: m.gy.has ? `đối chiếu file góp ý đến ${F.dm(m.gy.cut)}` : 'chưa có file góp ý', cls: s.tot.loi ? 'bad' : 'good' })}
