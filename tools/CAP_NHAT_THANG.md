@@ -32,3 +32,13 @@ Ngày chốt doanh thu = ngày cuối mà 4260 có phiếu (thường là hôm q
 - Ngày chốt T12 tạm = hôm qua; dòng 02/12 đã có trong kho dòng 319 và vận đơn, chỉ doanh thu SCDV cắt theo ngày chốt.
 - 4260 từ 12/2026: tên kho đang lẫn PYE/DLA (ví dụ TGD_DLA_THO - 244B Trần Hưng Đạo = mã 818). Lọc theo "Kho nhập bill CP" thuộc danh sách mã kho Phú Yên (lấy từ các tháng trước, 36 mã: 818, 2238, 1103, 2418, 10837, 12707, 14920, 34713, 14156, 12366, 957, 7266, 30181, 2022, 5672, 33250, 2601, 2327, 11881, 9978, 9883, 7720, 12226, 9870, 9430, 1101, 8340, 12086, 9354, 7721, 9060, 10120, 1102, 1670, 33286, 34290). Một ngày toàn quốc ~22.000 dòng, truy vấn mất ~2 phút.
 - CRM (sao phục vụ) đòi OTP khi đăng nhập ngoài IP siêu thị/văn phòng: anh xác thực OTP trong trình duyệt trước.
+
+## Nguồn bổ sung (anh gửi 02/12/2026)
+| Phần | Báo cáo | Cách lấy |
+|---|---|---|
+| Tay nghề, 5S, phiếu trừ sao | 394 BC DATA GÓP Ý BẢO HÀNH TẬN TÂM | `p_fromdate/p_todate` cả tháng, `p_pagesize` lớn. Toàn quốc → đối chiếu thợ (roster), mã siêu thị Phú Yên, mã đơn 319/3268. Phiếu ICT trùng mã siêu thị thì bỏ |
+| Chất lượng bên ngoài (1Đ1 tại nhà 3 ngày, trọn đời 7 ngày) | 4167 Báo cáo máy đã hoàn tất | Lấy 2 ngày/lần (lớn quá báo lỗi). Giữ LOAIJC "Bảo hành đổi trả 1 đổi 1 NH dịch vụ - Thợ ĐMX (tại nhà)" / "Bảo hành trọn đời", KHOHIENTAIJC mã 14156 (Kho CN ĐMX Tuy Hòa) + 12366 (Sông Cầu). Tên kho đã đổi sang DLA nên lọc theo MÃ kho, ghi lại tên có "VDH_PYE" cho PIPE |
+| KSNB đúng hẹn | 4074 Lịch sử cập nhật thời gian hẹn giao | 5 ngày/lần, giữ MÃ KHO ĐIỀU PHỐI 33286. Đơn đổi giờ (TT ĐỔI GIỜ GIAO ≠ KHÔNG ĐỔI) mà "TT Khách xác nhận" ≠ "Khách xác nhận" → tính trễ. Ghi `seed.ksnb` |
+| (tham khảo) | 4152 lịch sử đổi hẹn có ý kiến KH, 4182 máy tồn chưa hoàn tất, 3977 chi tiết xuất bán dịch vụ (chứng nhận BHMR), 4252 phiếu xuất 1994 | Chưa đưa lên trang: 1Đ1/BHMR lấy theo file vùng |
+
+Lưu ý: tool Chrome cắt kết quả dài và chặn chuỗi base64 → tải số lớn bằng trình duyệt tích hợp, hoặc tổng hợp gọn ngay trong trang rồi mới lấy ra.
