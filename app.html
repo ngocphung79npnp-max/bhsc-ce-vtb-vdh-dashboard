@@ -1055,6 +1055,21 @@ const KPI_SCDV = { // KPI SCDV tại nhà theo tỉnh (skill SCDV, file "VTB-DH 
   9: { KHH: 53.6, HUE: 41.1, HTI: 11.9, QBI: 20.1, QNG: 28.6, DNA: 35.0, QTR: 13.4, QNA: 34.1, BTH: 29.6, BDI: 33.2, PYE: 11.6, BRV: 51.5 },
   10: { KHH: 56.3, HUE: 43.2, HTI: 12.5, QBI: 21.1, QNG: 30.1, DNA: 36.8, QTR: 14.1, QNA: 35.8, BTH: 31.0, BDI: 34.9, PYE: 12.2, BRV: 54.1 }
 };
+const TARGET_PYE = { // target Tuy Hòa (KGP 15240) – file "Target Phạm Văn Lâm T12.2026 và 2027": [tại nhà, 1Đ1, BHMR, khách lẻ, BHUQ], đồng
+  '2026-12': { base: [95897707, 55676771, 52951947, 7849708, 0], vt: [104818681, 120928334, 71019344, 11579362, 0] },
+  '2027-01': { base: [107101814, 87565399, 63639089, 11897986, 5831518], vt: [117301986, 135149302, 98221200, 18363469, 11663035] },
+  '2027-02': { base: [91878553, 62428176, 45370344, 8156740, 5781214], vt: [100628892, 96352264, 70025038, 12589194, 11562427] },
+  '2027-03': { base: [107636677, 64301572, 46731855, 10057790, 5259539], vt: [117887789, 99243682, 72126407, 15523292, 10519078] },
+  '2027-04': { base: [105818387, 69849977, 50764217, 9502922, 7163679], vt: [115896329, 107807145, 78349995, 14666903, 14327358] },
+  '2027-05': { base: [117371082, 74274043, 53979454, 10766776, 7058314], vt: [128549281, 114635292, 83312424, 16617549, 14116629] },
+  '2027-06': { base: [118199860, 89239814, 64855988, 10827418, 6937561], vt: [129456989, 137733611, 100099374, 16711144, 13875122] },
+  '2027-07': { base: [116113012, 96845584, 70383564, 10599143, 10702803], vt: [127171394, 149472432, 108630688, 16358822, 21405605] },
+  '2027-08': { base: [125511179, 94517722, 68691765, 11641068, 10937880], vt: [137464624, 145879587, 106019549, 17966940, 21875761] },
+  '2027-09': { base: [137165599, 95163475, 69161072, 12708017, 10937312], vt: [150228990, 146876248, 106743883, 19613679, 21874624] },
+  '2027-10': { base: [140239944, 95327215, 69280072, 12683770, 10951599], vt: [153596130, 147128966, 106927549, 19576256, 21903198] },
+  '2027-11': { base: [137529186, 81969423, 59572154, 12893204, 11533771], vt: [150627204, 126512418, 91944252, 19899499, 23067543] },
+  '2027-12': { base: [138233817, 84209838, 61200400, 12959263, 11533771], vt: [151398942, 129970297, 94457302, 20001454, 23067543] },
+};
 const DEFAULT_CFG = {
   tinh: 'PYE', tinhName: 'Phú Yên', khoBH: '33286', khoBD: '34290', khoTen: 'Tuy Hòa', thang: 0, nam: 0, chot: 0,
   tg: { bt: '', d11: '', bhmr: '', scn: '' },
@@ -1099,12 +1114,17 @@ function buildModel(R, cfg) {
   // ---------- targets ----------
   const rq = R.rsm && R.rsm.tq;
   const scDef = (KPI_SCDV[me.thang] || KPI_SCDV[10])[me.tinh];
+  const tf = me.tinh === 'PYE' ? TARGET_PYE[`${me.nam}-${String(me.thang).padStart(2, '0')}`] : null;   // target file theo tháng
+  const FT = 'file target', rqD11 = rq && rq.tgD11 != null, rqBh = rq && rq.tgBh != null;
   const tg = {
-    bt: num(cfg.tg.bt), d11: num(cfg.tg.d11) ?? (rq ? rq.tgD11 : null), bhmr: num(cfg.tg.bhmr) ?? (rq ? rq.tgBh : null),
-    scn: num(cfg.tg.scn) ?? (scDef ? scDef * 1e6 : null)
+    bt: num(cfg.tg.bt) ?? (tf ? tf.base[0] : null),
+    d11: num(cfg.tg.d11) ?? (tf ? tf.base[1] : rqD11 ? rq.tgD11 : null), bhmr: num(cfg.tg.bhmr) ?? (tf ? tf.base[2] : rqBh ? rq.tgBh : null),
+    scn: num(cfg.tg.scn) ?? (tf ? tf.base[3] : scDef ? scDef * 1e6 : null)
   };
-  const tgSrc = { d11: num(cfg.tg.d11) != null ? 'nhập tay' : rq ? 'báo cáo vùng' : '', bhmr: num(cfg.tg.bhmr) != null ? 'nhập tay' : rq ? 'báo cáo vùng' : '',
-    scn: num(cfg.tg.scn) != null ? 'nhập tay' : 'KPI SCDV T' + (KPI_SCDV[me.thang] ? me.thang : 10) };
+  const tgSrc = { bt: num(cfg.tg.bt) != null ? 'nhập tay' : tf ? FT : '',
+    d11: num(cfg.tg.d11) != null ? 'nhập tay' : tf ? FT : rqD11 ? 'báo cáo vùng' : '', bhmr: num(cfg.tg.bhmr) != null ? 'nhập tay' : tf ? FT : rqBh ? 'báo cáo vùng' : '',
+    scn: num(cfg.tg.scn) != null ? 'nhập tay' : tf ? FT : 'KPI SCDV T' + (KPI_SCDV[me.thang] ? me.thang : 10) };
+  const tgVt = tf ? { bt: tf.vt[0], d11: tf.vt[1], bhmr: tf.vt[2], scn: tf.vt[3], bhuq: tf.vt[4], bhuqBase: tf.base[4] } : null;
   // ---------- doanh thu ----------
   const mk = (key, label, grp, tgv, days, sl, extra = {}) => {
     const lk = sum(days), dk = lk / CH * DIM;
@@ -1219,7 +1239,7 @@ function buildModel(R, cfg) {
   d319.rBhx = d3.tot ? d3.bhx / d3.tot : null; d319.rCh = d3.tot ? d3.ch / d3.tot : null; d319.rDm = d3.tot ? d3.dm / d3.tot : null;
   d319.dg = d3.tot ? (d319.rBhx >= cfg.kpi.bhx ? 'ĐẠT' : 'KHÔNG ĐẠT') : '';
 
-  return { me, CH, DIM, td, tg, tgSrc, rv, crit, critOk, critN, bnq, sao, st: { rows: stRows, t: stT, src: R.meta.src1d1 }, scdv, d319, dung: R.dung, gy, tn, s5, names, pbOf, cfg,
+  return { me, CH, DIM, td, tg, tgSrc, tgVt, rv, crit, critOk, critN, bnq, sao, st: { rows: stRows, t: stT, src: R.meta.src1d1 }, scdv, d319, dung: R.dung, gy, tn, s5, names, pbOf, cfg,
     bhmrLoai: R.bhmrLoai, rsm: R.rsm };
 }
 function emptyR(cfg) {
@@ -2048,7 +2068,8 @@ if (typeof module !== 'undefined') module.exports = PPT;
       </tbody></table></div><div class="card-b" style="display:flex;gap:6px;flex-wrap:wrap">${XL.map(([g, c]) => `<span class="xl ${c}">${g}: ${sao.cnt[g]}</span>`).join('')}</div></div></div>`;
     // doanh thu
     h += `<div class="card"><div class="card-h"><h2>IV – V. Doanh thu bên trong / bên ngoài</h2><span class="sub">Dự kiến cuối tháng = Lũy kế ÷ ${m.CH} × ${m.DIM} · tiến độ thời gian ${F.pct(m.td)}</span></div>${revTable(['ch', 'ckt', 'tv', 'bt', 'd11', 'bhmr', 'scn', 'bn', 'tong'], m)}
-      ${m.tg.bt == null ? `<div class="card-b note">Chưa có target Bên Trong (nhập ở tab <b>Dữ liệu nguồn & Cấu hình</b>). Target 1Đ1 / BHMR: ${m.tgSrc.d11 || 'chưa có'} · SCDV: ${m.tgSrc.scn}.</div>` : ''}</div>`;
+      ${m.tg.bt == null ? `<div class="card-b note">Chưa có target Bên Trong (nhập ở tab <b>Dữ liệu nguồn & Cấu hình</b>). Target 1Đ1 / BHMR: ${m.tgSrc.d11 || 'chưa có'} · SCDV: ${m.tgSrc.scn}.</div>` : ''}
+      ${m.tgVt ? `<div class="card-b note">Target base theo file target T12.2026 &amp; 2027 (kho Tuy Hòa KGP). Target vượt trội: Bên Trong ${F.tr(m.tgVt.bt)} · 1Đ1 ${F.tr(m.tgVt.d11)} · BHMR ${F.tr(m.tgVt.bhmr)} · Sửa chữa khách lẻ ${F.tr(m.tgVt.scn)}${m.tgVt.bhuqBase ? ` · Bảo hành ủy quyền: base ${F.tr(m.tgVt.bhuqBase)} / vượt trội ${F.tr(m.tgVt.bhuq)} (chưa có số thực đạt)` : ''}.</div>` : ''}</div>`;
     // charts
     const items = ['ch', 'ckt', 'tv', 'd11', 'bhmr', 'scn'].map((k, i) => ({ l: rv[k].label.replace(' (CE_TAINHA_TUVAN)', '').replace(' (45% giá bán)', ' (45%)'), v: rv[k].lk, t: F.tr(rv[k].lk), c: i < 3 ? 'var(--s1)' : 'var(--s2)' }));
     h += `<div class="grid g2"><div class="card"><div class="card-h"><h2>Doanh thu theo ngày</h2><span class="sub">triệu đồng</span></div><div class="card-b">${line([{ n: 'Bên Trong', v: rv.bt.days, c: 'var(--s1)', area: true }, { n: 'Bên Ngoài', v: rv.bn.days, c: 'var(--s2)', area: true }], m.CH)}</div></div>
@@ -2211,7 +2232,7 @@ if (typeof module !== 'undefined') module.exports = PPT;
       <label>Mã kho BDĐK<input id="c_khoBD" value="${E(cfg.khoBD)}" inputmode="numeric"></label>
       <label>Ngày chốt doanh thu (0 = tự động, đang ${m.me.autoChot})<input id="c_chot" type="number" min="0" max="31" value="${cfg.chot || 0}"></label>
       <h4>Target tháng (đồng) – để trống nếu chưa có</h4>
-      <label>Bên Trong (BH tại nhà)<input id="t_bt" inputmode="numeric" value="${E(cfg.tg.bt)}" placeholder="chưa có"></label>
+      <label>Bên Trong (BH tại nhà)<input id="t_bt" inputmode="numeric" value="${E(cfg.tg.bt)}" placeholder="${m.tgSrc.bt ? F.vi(m.tg.bt) + ' – ' + m.tgSrc.bt : 'chưa có'}"></label>
       <label>1 Đổi 1 (thực đạt 45%)<input id="t_d11" inputmode="numeric" value="${E(cfg.tg.d11)}" placeholder="${m.tgSrc.d11 ? F.vi(m.tg.d11) + ' – ' + m.tgSrc.d11 : 'chưa có'}"></label>
       <label>Bảo hành mở rộng<input id="t_bhmr" inputmode="numeric" value="${E(cfg.tg.bhmr)}" placeholder="${m.tgSrc.bhmr ? F.vi(m.tg.bhmr) + ' – ' + m.tgSrc.bhmr : 'chưa có'}"></label>
       <label>SCDV tại nhà<input id="t_scn" inputmode="numeric" value="${E(cfg.tg.scn)}" placeholder="${F.vi(m.tg.scn)} – ${m.tgSrc.scn}"></label>
