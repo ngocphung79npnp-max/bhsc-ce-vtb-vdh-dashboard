@@ -881,7 +881,7 @@ const PIPE = (() => {
 
     // ---- vận đơn: SCDV + đúng hẹn + tổng đơn bảo hành ----
     const vds = [...A.vd.values()];
-    const sc = vds.filter(x => tinhCode(x.kdd) === T && /BHSC CE/i.test(x.kdd) && (!x.ngh || (inMd(x.ngh) && x.ngh.getUTCDate() <= CHOT)));
+    const sc = vds.filter(x => (x.mk === KBH || (tinhCode(x.kdd) === T && /BHSC CE/i.test(x.kdd))) && (!x.ngh || (inMd(x.ngh) && x.ngh.getUTCDate() <= CHOT)));
     const scR = sc.map(x => ({ ...x, pl: SC_CO.has(x.yc) ? 'co' : SC_BO.has(x.yc) ? 'bo' : SC_KL.has(x.yc) ? 'kl' : 'khac', u: firstUid(x.ds) })).filter(x => x.pl !== 'khac');   // SCDV chỉ gồm YCVC 1126, 1194, 1195, 1196, 1197
     const scDaily = new Array(31).fill(0); let scDone = 0;
     for (const x of scR) if (DONE.has(x.tt) && x.ht && inMd(x.ht) && x.pl !== 'khac') { scDaily[x.ht.getUTCDate() - 1] += x.tien; scDone++; }

@@ -25,3 +25,8 @@ node tools/pipe_run.js <tháng> <năm> <ngày chốt> r.json "data 319 YYYY-MM.x
 Rồi ghi `thang/YYYY-MM/seed.json` (giữ tên thợ theo roster cũ, thêm `meta.kpiPv`, `saoKho`), chạy `python3 tools/dung_thang.py`, commit, push, mở `…/thang/YYYY-MM/?v=<số bất kỳ>#tongquan` kiểm tra.
 
 Ngày chốt doanh thu = ngày cuối mà 4260 có phiếu (thường là hôm qua).
+
+## Ghi chú từ 12/2026
+- Kho 33286 đổi tên thành "NTB_DLA - Kho CN BHSC CE Tuy Hòa (KGP)" (Phú Yên nhập Đắk Lắk). Lọc SCDV 3268 đã sửa để nhận theo mã kho 33286. Khi nạp 4260 cần kiểm tra lại: bộ lọc 4260/1994 vẫn dò mã tỉnh PYE trong tên kho.
+- Lấy 319/3268 bằng trình duyệt đã đăng nhập report.mwgroup.vn: lấy scope Angular `DashboardController` (ListCondition, objectDynamicReport), POST `../../Home/FilterDataDynamicReport` với listParam như hàm `u()` của trang, `v_STOREID=33286`, `pageSize` lớn. Tên cột tiếng Việt lấy từ `/Home/GetDataTranslate`. 319 lọc theo Ngày giao hàng (expecteddeliverydate).
+- Ngày chốt T12 tạm = hôm qua; dòng 02/12 đã có trong kho dòng 319 và vận đơn, chỉ doanh thu SCDV cắt theo ngày chốt.
