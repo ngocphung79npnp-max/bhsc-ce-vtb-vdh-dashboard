@@ -11,13 +11,18 @@ assert app.count('__SEED_JSON__') == 1 and app.count('__THANG_JSON__') == 1
 kys = sorted(os.path.basename(os.path.dirname(p)) for p in glob.glob(os.path.join(ROOT, 'thang', '*', 'seed.json')))
 assert kys, 'chưa có tháng nào trong thang/'
 def label(k): y, m = k.split('-'); return f'Tháng {int(m)}/{y}'
+def co_so(k):   # tháng đã có số liệu (trang tạo sẵn chỉ có target thì chưa)
+    has = json.load(open(os.path.join(ROOT, 'thang', k, 'seed.json'), encoding='utf8'))['meta'].get('has', {})
+    return any(has.values())
+CO = {k: co_so(k) for k in kys}
+moi = max([k for k in kys if CO[k]] or kys)   # trang gốc = tháng mới nhất CÓ SỐ
 def build(ky, at_root):
     seed = open(os.path.join(ROOT, 'thang', ky, 'seed.json'), encoding='utf8').read().strip()
     json.loads(seed)
-    lst = [{'ky': k, 'label': label(k), 'url': (f'thang/{k}/' if at_root else f'../{k}/')} for k in reversed(kys)]
-    th = json.dumps({'ky': ky, 'moiNhat': kys[-1], 'list': lst}, ensure_ascii=False)
+    lst = [{'ky': k, 'label': label(k), 'co': CO[k], 'url': (f'thang/{k}/' if at_root else f'../{k}/')} for k in reversed(kys)]
+    th = json.dumps({'ky': ky, 'moiNhat': moi, 'list': lst}, ensure_ascii=False)
     return app.replace('__SEED_JSON__', seed).replace('__THANG_JSON__', th)
 for k in kys:
     open(os.path.join(ROOT, 'thang', k, 'index.html'), 'w', encoding='utf8').write(build(k, False))
-open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf8').write(build(kys[-1], True))
-print('Các tháng:', ', '.join(kys), '· trang gốc =', kys[-1])
+open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf8').write(build(moi, True))
+print('Các tháng:', ', '.join(kys), '· trang gốc =', moi)

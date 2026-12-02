@@ -42,3 +42,4 @@ Ngày chốt doanh thu = ngày cuối mà 4260 có phiếu (thường là hôm q
 | (tham khảo) | 4152 lịch sử đổi hẹn có ý kiến KH, 4182 máy tồn chưa hoàn tất, 3977 chi tiết xuất bán dịch vụ (chứng nhận BHMR), 4252 phiếu xuất 1994 | Chưa đưa lên trang: 1Đ1/BHMR lấy theo file vùng |
 
 Lưu ý: tool Chrome cắt kết quả dài và chặn chuỗi base64 → tải số lớn bằng trình duyệt tích hợp, hoặc tổng hợp gọn ngay trong trang rồi mới lấy ra.
+- Từ 02/12/2026: đã tạo sẵn trang 12 tháng 2027 (chỉ có target, chưa có số). Ô "Chọn năm" liệt kê mỗi năm đủ Tháng 1–12. dung_thang.py lấy trang gốc = tháng mới nhất CÓ SỐ (meta.has có ít nhất một mục true), không phải tháng cuối cùng có thư mục. Nạp số cho tháng 2027 bằng các tool như thường (seed tạo sẵn được ghi đè/bổ sung).

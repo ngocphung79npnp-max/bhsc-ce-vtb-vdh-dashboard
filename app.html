@@ -181,8 +181,7 @@ input[type=search]{border:1px solid var(--hair-2);background:var(--surface);bord
       <h1>KẾT QUẢ VẬN HÀNH BHSC CE – <em id="hTinh">PHÚ YÊN</em></h1>
       <p id="hSub">Chất lượng &amp; doanh thu · Kho CN BHSC CE Tuy Hòa (33286) · Vùng Duyên Hải</p>
     </div>
-    <div class="mpick"><span class="pl">Chọn năm</span><select id="hYear" aria-label="Chọn năm"></select></div>
-    <div class="mpick"><span class="pl">Chọn tháng</span><select id="hMonth" aria-label="Chọn tháng"></select></div>
+    <div class="mpick"><span class="pl">Chọn năm</span><select id="hMonth" aria-label="Chọn năm và tháng"></select></div>
     <div class="period"><span class="pl">Kỳ báo cáo</span><span class="pv" id="hPeriod">–</span><span class="ps" id="hPeriodSub">–</span></div>
     <div class="hacts">
       <button class="hbtn" id="bDir" title="Chọn thư mục chứa data (chọn thư mục cha để lấy hết các thư mục con)">Nạp thư mục</button>
@@ -2400,22 +2399,14 @@ if (typeof module !== 'undefined') module.exports = PPT;
 </script>
 
 <script>
-(function(){var T=window.__THANG__,ys=document.getElementById('hYear'),ms=document.getElementById('hMonth');if(!T||!ms||!ys)return;
-var co={};T.list.forEach(function(x){co[x.ky]=x;});
-var years={};T.list.forEach(function(x){years[x.ky.slice(0,4)]=1;});
+(function(){var T=window.__THANG__,ms=document.getElementById('hMonth');if(!T||!ms)return;
+var co={},years={};T.list.forEach(function(x){co[x.ky]=x;years[x.ky.slice(0,4)]=1;});
 try{Object.keys(TARGET_PYE).forEach(function(k){years[k.slice(0,4)]=1;});}catch(e){}
-var cur=T.ky.slice(0,4);
-Object.keys(years).sort().reverse().forEach(function(y){var o=document.createElement('option');o.value=y;o.textContent='Năm '+y;if(y===cur)o.selected=true;ys.appendChild(o);});
-function fill(y){ms.innerHTML='';var any=false;
-  for(var m=12;m>=1;m--){var k=y+'-'+(m<10?'0':'')+m,x=co[k],o=document.createElement('option');
-    o.value=x?x.url:'';o.textContent='Tháng '+m+(x?(k===T.moiNhat?' (mới nhất)':''):' – chưa có số');
-    if(!x)o.disabled=true;else any=true;if(k===T.ky)o.selected=true;ms.appendChild(o);}
-  return any;}
-fill(cur);
-ys.addEventListener('change',function(){var y=ys.value;fill(y);
-  var ks=T.list.map(function(x){return x.ky;}).filter(function(k){return k.slice(0,4)===y;}).sort();
-  if(ks.length){location.href=co[ks[ks.length-1]].url+location.hash;}
-  else{var o=document.createElement('option');o.value='';o.textContent='Năm '+y+': chưa có tháng nào có số';o.selected=true;o.disabled=true;ms.insertBefore(o,ms.firstChild);}});
+Object.keys(years).sort().reverse().forEach(function(y){var g=document.createElement('optgroup');g.label='Năm '+y;
+  for(var m=1;m<=12;m++){var k=y+'-'+(m<10?'0':'')+m,x=co[k],o=document.createElement('option');
+    o.value=x?x.url:'';o.textContent='Tháng '+m+'/'+y+(x?(k===T.moiNhat?' (mới nhất)':(x.co===false?' – chỉ có target':'')):' – chưa có');
+    if(!x)o.disabled=true;if(k===T.ky)o.selected=true;g.appendChild(o);}
+  ms.appendChild(g);});
 ms.addEventListener('change',function(){if(ms.value)location.href=ms.value+location.hash;});})();
 </script>
 </body></html>
