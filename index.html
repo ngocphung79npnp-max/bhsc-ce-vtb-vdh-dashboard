@@ -1194,8 +1194,9 @@ function buildModel(R, cfg) {
   const pv = sao.py != null ? sao.py : null;
   crit.push({ key: 'pv', lab: 'PHỤC VỤ (Sao phục vụ)', coso: sao.has ? `Sao phục vụ ${me.tinhName} (data hệ thống)` : sao.kho ? `CRM Tận Tâm kho ${sao.kho.kho} (${sao.kho.ngay}): điểm 5 sao ${sao.kho.d5} · than phiền ${sao.kho.tp} · ${sao.kho.nhom}` : 'Chưa có file sao phục vụ', miss: pv == null,
     month: pv, kpi: sao.kpi, fmt: 'sao', weeks: W.map(w => w.tong && pv != null ? pv : null) });
-  const dhV = dm.tong ? 1 - dm.tre / dm.tong : null;
-  crit.push({ key: 'dh', lab: 'ĐÚNG HẸN (tạm tính)', coso: dm.tong ? `${dm.tre} trễ TMS / ${F.vi(dm.tong)} đơn · chưa trừ KH không XN (thiếu KSNB)` : 'Chưa có data vận đơn kho', miss: !dm.tong,
+  const dhV = dm.tong ? 1 - (dm.tre + (R.ksnb ? R.ksnb.khongXn : 0)) / dm.tong : null;
+  const ks = R.ksnb || null;
+  crit.push({ key: 'dh', lab: ks ? 'ĐÚNG HẸN' : 'ĐÚNG HẸN (tạm tính)', coso: dm.tong ? (ks ? `${dm.tre} trễ TMS / ${F.vi(dm.tong)} đơn · KSNB ${ks.nguon}: ${ks.doi} đơn đổi giờ, ${ks.khXn} KH xác nhận, ${ks.khongXn} không xác nhận` : `${dm.tre} trễ TMS / ${F.vi(dm.tong)} đơn · chưa trừ KH không XN (thiếu KSNB)`) : 'Chưa có data vận đơn kho', miss: !dm.tong,
     month: dhV, kpi: cfg.kpi.dh, fmt: 'pct2', weeks: W.map(w => w.tong ? 1 - w.tre / w.tong : null) });
   const tnW = [1, 2, 3, 4].map(t => tn.filter(x => x.tuan === t).length), s5W = [1, 2, 3, 4].map(t => s5.filter(x => x.tuan === t).length);
   crit.push({ key: 'tn', lab: 'TAY NGHỀ', coso: gy.has ? `${tn.length} lỗi / ${F.vi(dm.tong)} đơn (góp ý đến ${F.dm(gy.cut)})` : 'Chưa có file góp ý / khiếu nại BCDATAG', miss: !gy.has,
@@ -2194,7 +2195,7 @@ if (typeof module !== 'undefined') module.exports = PPT;
   // ---------------- TRỄ HẸN & GÓP Ý ----------------
   function vTreHen(m) {
     const d = m.dung, g = m.gy;
-    let h = `<div class="banner">Đúng hẹn đang là <b>số tạm tính</b>: chỉ trừ đơn chụp hình trễ TMS. Chưa có file KSNB nên chưa trừ được đơn đổi giờ khách không xác nhận – ${d.thang.doi} đơn có đổi giờ (${d.thang.doiTre} đơn trễ hơn) liệt kê bên dưới để đối chiếu.</div>`;
+    let h = R.ksnb ? `<div class="banner">Đã đối chiếu KSNB (báo cáo ${R.ksnb.nguon}): ${R.ksnb.doi} đơn đổi giờ giao của kho, <b>${R.ksnb.khXn} đơn khách xác nhận</b> (${R.ksnb.khYc} khách yêu cầu, ${R.ksnb.som} đổi sớm hơn), ${R.ksnb.khongXn} đơn không xác nhận → không trừ thêm đơn nào.</div>` : `<div class="banner">Đúng hẹn đang là <b>số tạm tính</b>: chỉ trừ đơn chụp hình trễ TMS. Chưa có file KSNB nên chưa trừ được đơn đổi giờ khách không xác nhận – ${d.thang.doi} đơn có đổi giờ (${d.thang.doiTre} đơn trễ hơn) liệt kê bên dưới để đối chiếu.</div>`;
     h += `<div class="grid g2"><div class="card"><div class="card-h"><h2>Đúng hẹn theo tuần</h2><span class="sub">kho ${m.me.khoBH} · chốt ${String(d.cut).padStart(2, '0')}/${m.me.thang}</span></div><div class="tw"><table class="t"><thead><tr><th class="l">Tuần</th><th>Tổng đơn</th><th>Trễ TMS</th><th>Đổi giờ</th><th>Tỷ lệ đúng hẹn</th></tr></thead><tbody>
       ${d.tuan.map((w, i) => `<tr><td class="l">Tuần ${i + 1} (${['01–07', '08–14', '15–21', '22–' + m.DIM][i]})</td><td>${F.vi(w.tong)}</td><td>${F.vi(w.tre)}</td><td></td><td>${w.tong ? F.pct(1 - w.tre / w.tong, 2) : '–'}</td></tr>`).join('')}
       <tr class="tot"><td class="l">THÁNG</td><td>${F.vi(d.thang.tong)}</td><td>${F.vi(d.thang.tre)}</td><td>${F.vi(d.thang.doi)}</td><td>${d.thang.tong ? F.pct(1 - d.thang.tre / d.thang.tong, 2) : '–'}</td></tr></tbody></table></div></div>
