@@ -1070,6 +1070,20 @@ const TARGET_PYE = { // target Tuy Hòa (KGP 15240) – file "Target Phạm Văn
   '2027-11': { base: [137529186, 81969423, 59572154, 12893204, 11533771], vt: [150627204, 126512418, 91944252, 19899499, 23067543] },
   '2027-12': { base: [138233817, 84209838, 61200400, 12959263, 11533771], vt: [151398942, 129970297, 94457302, 20001454, 23067543] },
 };
+const KPI_CL = { // lộ trình KPI chất lượng 2027 theo tháng – file "NTB-ĐNB – PHÂN BỔ TARGET CHẤT LƯỢNG-DOANH THU 2027" (sheet NGUON): [sao PV, đúng hẹn, tay nghề, 5S]
+  '2027-01': { pv: 3.78, dh: 0.9993, tn: 0.9996, s5: 10 },
+  '2027-02': { pv: 3.84, dh: 0.9994, tn: 0.9996, s5: 10 },
+  '2027-03': { pv: 3.9, dh: 0.9994, tn: 0.9996, s5: 10 },
+  '2027-04': { pv: 3.97, dh: 0.9994, tn: 0.9996, s5: 10 },
+  '2027-05': { pv: 4.03, dh: 0.9994, tn: 0.9997, s5: 10 },
+  '2027-06': { pv: 4.09, dh: 0.9995, tn: 0.9997, s5: 10 },
+  '2027-07': { pv: 4.16, dh: 0.9995, tn: 0.9997, s5: 10 },
+  '2027-08': { pv: 4.22, dh: 0.9995, tn: 0.9997, s5: 10 },
+  '2027-09': { pv: 4.29, dh: 0.9995, tn: 0.9997, s5: 10 },
+  '2027-10': { pv: 4.36, dh: 0.9996, tn: 0.9997, s5: 10 },
+  '2027-11': { pv: 4.43, dh: 0.9996, tn: 0.9997, s5: 10 },
+  '2027-12': { pv: 4.5, dh: 0.9996, tn: 0.9998, s5: 10 },
+};
 const DEFAULT_CFG = {
   tinh: 'PYE', tinhName: 'Phú Yên', khoBH: '33286', khoBD: '34290', khoTen: 'Tuy Hòa', thang: 0, nam: 0, chot: 0,
   tg: { bt: '', d11: '', bhmr: '', scn: '' },
@@ -1107,6 +1121,10 @@ function reviveDates(o) {   // JSON → Date cho mọi chuỗi ISO
 }
 
 function buildModel(R, cfg) {
+  { // KPI theo tháng (file phân bổ 2027) – chỉ áp khi ô KPI trong Cấu hình còn để mặc định
+    const kq = KPI_CL[`${R.meta.nam}-${String(R.meta.thang).padStart(2, '0')}`];
+    if (kq) cfg = { ...cfg, kpi: Object.fromEntries(Object.entries(cfg.kpi).map(([k, v]) => [k, kq[k] != null && Math.abs(v - DEFAULT_CFG.kpi[k]) < 1e-9 ? kq[k] : v])) };
+  }
   const me = R.meta, CH = me.chot, DIM = me.dim, td = CH / DIM;
   const names = Object.fromEntries(R.roster.map(r => [r.u, r.ten]));
   const pbOf = Object.fromEntries(R.roster.map(r => [r.u, r.pb]));
@@ -1166,25 +1184,28 @@ function buildModel(R, cfg) {
     const t3 = R.d319.tho.find(t => t.u === r.u);
     const sc = R.scdv.nv.filter(x => x.u === r.u);
     return { u: r.u, ten: r.ten, pb: r.pb, bh: R.bhDon[r.u] || 0, s: nay ? nay.s : [0, 0, 0, 0, 0], diem, notifi, dg, tl, tlTr,
-      hl: dg ? diem * 2 / dg : null, spv: dg ? diem / dg : null, loi: n, diem2: diem - 25 * n, tl2,
+      hl: nay && nay.dp != null ? nay.dp : dg ? diem * 2 / dg : null, spv: nay && nay.spv != null ? nay.spv : dg ? diem / dg : null, loi: n, nhomPv: nay && nay.nhom || '', hang: nay && nay.hang, diem2: diem - 25 * n, tl2,
       xl: xepLoai(tl, tlTr), xl2: xepLoai(tl2, tlTr),
       dhTong: p.tong, dhTre: p.tre, dhDoi: p.doi, v319: t3 ? t3.tot : 0, bhx: t3 && t3.tot ? t3.bhx / t3.tot : null,
       scDon: sum(sc.map(x => x.don)), scDt: sum(sc.map(x => x.dt)) };
   }).sort((a, b) => (b.tl ?? -1) - (a.tl ?? -1));
-  const agg = rows => {
+  const PCL = R.sao.pcl || null;
+  const agg = (rows, key) => {
     const o = { n: rows.length, bh: sum(rows.map(r => r.bh)), s: [0, 1, 2, 3, 4].map(i => sum(rows.map(r => r.s[i]))), diem: sum(rows.map(r => r.diem)),
       notifi: sum(rows.map(r => r.notifi)), dg: sum(rows.map(r => r.dg)), loi: sum(rows.map(r => r.loi)) };
     o.tl = o.notifi ? o.dg / o.notifi : null; o.spv = o.dg ? o.diem / o.dg : null; o.hl = o.dg ? o.diem * 2 / o.dg : null;
     o.tl2 = o.notifi ? Math.max(0, o.dg - 5 * o.loi) / o.notifi : null; o.xl = xepLoai(o.tl); o.xl2 = xepLoai(o.tl2);
     const tr = rows.filter(r => r.tlTr != null); o.tlTr = null;
+    const g = PCL && key && PCL.grp[key]; if (g) { o.spv = g.spv; o.hl = g.dp; o.nhom = g.nhom; }
     return o;
   };
-  const sao = { has: R.sao.has, rows: saoRows, tot: agg(saoRows), bhsc: agg(saoRows.filter(r => r.pb === 'BHSC')), bddk: agg(saoRows.filter(r => r.pb === 'BDĐK')),
+  const sao = { has: R.sao.has, rows: saoRows, tot: agg(saoRows, 'tot'), bhsc: agg(saoRows.filter(r => r.pb === 'BHSC'), 'bhsc'), bddk: agg(saoRows.filter(r => r.pb === 'BDĐK'), 'bddk'),
     cnt: Object.fromEntries(XL.map(([g]) => [g, saoRows.filter(r => r.xl2 === g).length])), cnt0: Object.fromEntries(XL.map(([g]) => [g, saoRows.filter(r => r.xl === g).length])),
     files: R.sao.files };
   sao.py = sao.tot.spv;
   sao.kho = R.saoKho || null;   // điểm theo kho lấy từ CRM Tận Tâm khi chưa có file sao từng thợ
   if (!sao.has && sao.kho) sao.py = sao.kho.spv;
+  sao.pcl = PCL; if (PCL && PCL.kho[me.khoBH]) sao.py = PCL.kho[me.khoBH].spv;   // sao chi nhánh kho BHSC theo phòng chất lượng
   sao.kpi = (R.meta && R.meta.kpiPv) || cfg.kpi.pv; sao.tlht = sao.py != null ? sao.py / sao.kpi : null; sao.dg = sao.py == null ? '' : sao.py >= sao.kpi ? 'ĐẠT' : 'CHƯA ĐẠT';
 
   // ---------- chất lượng bên trong ----------
@@ -2138,17 +2159,18 @@ if (typeof module !== 'undefined') module.exports = PPT;
   function vNhanVien(m) {
     const s = m.sao;
     const tl = v => v == null ? '–' : `<span class="bar"><i style="width:${Math.min(100, v * 100)}%;background:${v >= 0.6 ? 'var(--xl1)' : v >= 0.5 ? 'var(--xl2)' : v >= 0.3 ? 'var(--xl3)' : 'var(--xl5)'}"></i><span>${F.pct(v)}</span></span>`;
-    let h = s.has ? '' : s.kho ? `<div class="banner">Sao phục vụ kho ${s.kho.kho} theo CRM Tận Tâm (${s.kho.ngay}): <b>${F.vi(s.kho.spv, 2)} sao</b> / KPI ${F.vi(s.kpi, 2)} · điểm 5 sao ${s.kho.d5} · than phiền ${s.kho.tp} · ${s.kho.dg}/${s.kho.notifi} KH đánh giá, ${s.kho.s.join(' / ')} (5★→1★). Chưa có file sao từng thợ nên bảng thợ để trống.</div>` : `<div class="banner">Chưa có file sao phục vụ (.xls xuất hệ thống). Các cột sao đang để trống.</div>`;
+    const pk = s.pcl && s.pcl.kho;
+    let h = s.has ? (pk ? `<div class="banner info">Sao phục vụ theo file phòng chất lượng (${E(s.pcl.ky)}): chi nhánh BHSC ${m.me.khoBH} <b>${F.vi(pk[m.me.khoBH].spv, 2)} sao</b> (${E(pk[m.me.khoBH].nhom)}, tiếp cận ${F.pct(pk[m.me.khoBH].tl)} · ${pk[m.me.khoBH].dg}/${pk[m.me.khoBH].notifi})${pk[m.me.khoBD] ? ` · chi nhánh BDĐK ${m.me.khoBD} <b>${F.vi(pk[m.me.khoBD].spv, 2)} sao</b> (${E(pk[m.me.khoBD].nhom)}, tiếp cận ${F.pct(pk[m.me.khoBD].tl)})` : ''} · gộp ${s.rows.filter(r => r.notifi).length} thợ có đánh giá ${F.vi(s.tot.spv, 2)} sao. Sao từng thợ = công thức PCL (tiếp cận quy đổi + tỉ lệ đơn hàng − than phiền − trễ hẹn), không phải trung bình số sao.</div>` : '') : s.kho ? `<div class="banner">Sao phục vụ kho ${s.kho.kho} theo CRM Tận Tâm (${s.kho.ngay}): <b>${F.vi(s.kho.spv, 2)} sao</b> / KPI ${F.vi(s.kpi, 2)} · điểm 5 sao ${s.kho.d5} · than phiền ${s.kho.tp} · ${s.kho.dg}/${s.kho.notifi} KH đánh giá, ${s.kho.s.join(' / ')} (5★→1★). Chưa có file sao từng thợ nên bảng thợ để trống.</div>` : `<div class="banner">Chưa có file sao phục vụ (.xls xuất hệ thống). Các cột sao đang để trống.</div>`;
     h += `<div class="kpis">${kpiCard({ l: 'Sao phục vụ ' + m.me.tinhName, v: s.py != null ? F.vi(s.py, 2) + '<small>★</small>' : '–', s: `KPI ${F.vi(s.kpi, 2)} · TLHT ${F.pct(s.tlht)}`, cls: s.dg === 'ĐẠT' ? 'good' : s.dg ? 'bad' : '', f: s.dg ? pill(s.dg) : '' })}
       ${kpiCard({ l: 'Tỉ lệ tiếp cận', v: F.pct(s.tot.tl2), s: `${F.vi(s.tot.dg)} đánh giá / ${F.vi(s.tot.notifi)} notifi` })}
       ${kpiCard({ l: 'Phiếu bị trừ', v: s.tot.loi, s: m.gy.has ? `đối chiếu file góp ý đến ${F.dm(m.gy.cut)}` : 'chưa có file góp ý', cls: s.tot.loi ? 'bad' : 'good' })}
       ${XL.slice(0, 5).map(([g, c], i) => kpiCard({ l: g, v: s.cnt[g], s: s.cnt0[g] !== s.cnt[g] ? `trước trừ ${s.cnt0[g]}` : 'số thợ', cls: i < 2 ? 'good' : i === 2 ? 'warn' : 'bad' })).join('')}</div>`;
     h += `<div class="card"><div class="card-h"><h2>Sao phục vụ & kết quả từng thợ</h2><span class="sub">${s.rows.length} thợ · xếp theo tỉ lệ tiếp cận${s.files.length ? ' · file: ' + s.files.map(E).join(', ') : ''}</span></div><div class="tw"><table class="t"><thead><tr>
-      <th>#</th><th>Mã NV</th><th class="l">Họ và tên</th><th>Phòng ban</th><th>Đơn BH</th><th>5★</th><th>4★</th><th>3★</th><th>2★</th><th>1★</th><th>Tổng điểm</th><th>Notifi</th><th>ĐH đánh giá</th><th class="l">Tiếp cận</th><th>Sao PV</th><th>Phiếu trừ</th><th>Xếp loại</th><th>Đơn TMS</th><th>Trễ TMS</th><th>BH xong (319)</th><th>SCDV đơn</th><th>SCDV DT</th></tr></thead><tbody>
+      <th>#</th><th>Mã NV</th><th class="l">Họ và tên</th><th>Phòng ban</th><th>Đơn BH</th><th>5★</th><th>4★</th><th>3★</th><th>2★</th><th>1★</th><th>Tổng điểm</th><th>Notifi</th><th>ĐH đánh giá</th><th class="l">Tiếp cận</th><th>Sao PV</th><th>Nhóm PV</th><th>Phiếu trừ</th><th>Xếp loại</th><th>Đơn TMS</th><th>Trễ TMS</th><th>BH xong (319)</th><th>SCDV đơn</th><th>SCDV DT</th></tr></thead><tbody>
       ${s.rows.map((r, i) => `<tr class="${r.notifi ? '' : 'dim'}"><td class="c">${i + 1}</td><td class="c">${r.u}</td><td class="l"><b>${E(r.ten)}</b></td><td class="c">${r.pb}</td><td>${F.vi(r.bh)}</td>${r.s.map(v => `<td>${F.vi(v)}</td>`).join('')}<td>${F.vi(r.diem2)}</td><td>${F.vi(r.notifi)}</td><td>${F.vi(r.dg)}</td>
-        <td class="l">${tl(r.tl2)}</td><td>${r.spv == null ? '–' : F.vi(r.spv, 2)}</td><td class="${r.loi ? 'miss' : ''}">${r.loi || '–'}</td><td class="c"><span class="xl ${XLC[r.xl2]}">${r.xl2}</span></td><td>${F.vi(r.dhTong)}</td><td class="${r.dhTre ? 'miss' : ''}">${F.vi(r.dhTre)}</td>
+        <td class="l">${tl(r.tl2)}</td><td><b>${r.spv == null ? '–' : F.vi(r.spv, 2)}</b></td><td class="c ${/Chưa/.test(r.nhomPv) ? 'miss' : ''}">${E(r.nhomPv || '–')}</td><td class="${r.loi ? 'miss' : ''}">${r.loi || '–'}</td><td class="c"><span class="xl ${XLC[r.xl2]}">${r.xl2}</span></td><td>${F.vi(r.dhTong)}</td><td class="${r.dhTre ? 'miss' : ''}">${F.vi(r.dhTre)}</td>
         <td class="${r.bhx == null ? '' : r.bhx >= m.cfg.kpi.bhx ? '' : 'miss'}">${F.pct(r.bhx)}</td><td>${F.vi(r.scDon)}</td><td>${F.vi(r.scDt)}</td></tr>`).join('')}
-      ${[['TỔNG ' + m.me.tinhName.toUpperCase(), s.tot], ['NHÂN VIÊN BHSC', s.bhsc], ['NHÂN VIÊN BDĐK', s.bddk]].map(([l, a]) => `<tr class="tot"><td></td><td>${a.n}</td><td class="l">${l}</td><td></td><td>${F.vi(a.bh)}</td>${a.s.map(v => `<td>${F.vi(v)}</td>`).join('')}<td>${F.vi(a.diem - 25 * a.loi)}</td><td>${F.vi(a.notifi)}</td><td>${F.vi(a.dg)}</td><td class="l">${F.pct(a.tl2)}</td><td>${a.spv == null ? '–' : F.vi(a.spv, 2)}</td><td>${a.loi || '–'}</td><td class="c"><span class="xl ${XLC[a.xl2]}">${a.xl2}</span></td><td colspan="5"></td></tr>`).join('')}
+      ${[['TỔNG ' + m.me.tinhName.toUpperCase(), s.tot], ['NHÂN VIÊN BHSC', s.bhsc], ['NHÂN VIÊN BDĐK', s.bddk]].map(([l, a]) => `<tr class="tot"><td></td><td>${a.n}</td><td class="l">${l}</td><td></td><td>${F.vi(a.bh)}</td>${a.s.map(v => `<td>${F.vi(v)}</td>`).join('')}<td>${F.vi(a.diem - 25 * a.loi)}</td><td>${F.vi(a.notifi)}</td><td>${F.vi(a.dg)}</td><td class="l">${F.pct(a.tl2)}</td><td>${a.spv == null ? '–' : F.vi(a.spv, 2)}</td><td class="c">${E(a.nhom || '')}</td><td>${a.loi || '–'}</td><td class="c"><span class="xl ${XLC[a.xl2]}">${a.xl2}</span></td><td colspan="5"></td></tr>`).join('')}
       </tbody></table></div><div class="card-b note">Xếp loại theo tỉ lệ tiếp cận sau trừ phiếu góp ý (mốc chốt 19/09/2026). Đơn BH = đơn bảo hành kho ${m.me.khoBH} trong tháng, tính cho thợ đứng đầu. Đơn TMS / Trễ: đơn BHSC theo lượt thợ (đúng hẹn tạm tính).</div></div>`;
     return h;
   }

@@ -43,3 +43,5 @@ Ngày chốt doanh thu = ngày cuối mà 4260 có phiếu (thường là hôm q
 
 Lưu ý: tool Chrome cắt kết quả dài và chặn chuỗi base64 → tải số lớn bằng trình duyệt tích hợp, hoặc tổng hợp gọn ngay trong trang rồi mới lấy ra.
 - Từ 02/12/2026: đã tạo sẵn trang 12 tháng 2027 (chỉ có target, chưa có số). Ô "Chọn năm" liệt kê mỗi năm đủ Tháng 1–12. dung_thang.py lấy trang gốc = tháng mới nhất CÓ SỐ (meta.has có ít nhất một mục true), không phải tháng cuối cùng có thư mục. Nạp số cho tháng 2027 bằng các tool như thường (seed tạo sẵn được ghi đè/bổ sung).
+
+- 07/12/2026: KPI chất lượng 2027 theo tháng (sao PV, đúng hẹn, tay nghề, 5S) nằm ở bảng `KPI_CL` trong app.html (file "NTB-ĐNB – PHÂN BỔ TARGET CHẤT LƯỢNG-DOANH THU 2027"). Target doanh thu Tuy Hòa (KGP 15240) ở `TARGET_PYE`, đã đối chiếu khớp file Target Phạm Văn Lâm T12.2026 & 2027. Sao từng thợ: `seed.sao.nv[u].nay` có thêm `spv` (sao PCL), `seed.sao.pcl` = sao chi nhánh 33286/34290.
