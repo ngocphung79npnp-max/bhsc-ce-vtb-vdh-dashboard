@@ -1145,7 +1145,8 @@ function buildModel(R, cfg) {
   const tgVt = tf ? { bt: tf.vt[0], d11: tf.vt[1], bhmr: tf.vt[2], scn: tf.vt[3], bhuq: tf.vt[4], bhuqBase: tf.base[4] } : null;
   // ---------- doanh thu ----------
   const mk = (key, label, grp, tgv, days, sl, extra = {}) => {
-    const lk = sum(days), dk = lk / CH * DIM;
+    const ck = (me.chotDt && me.chotDt[key]) || CH;   // ngày chốt riêng của dòng (vd Bên Trong khi 4260 dừng sớm)
+    const lk = sum(days), dk = lk / ck * DIM;
     const w = [sum(days.slice(0, 7)), sum(days.slice(7, 14)), sum(days.slice(14, 21)), sum(days.slice(21))];
     return { key, label, grp, tg: tgv, lk, pct: tgv ? lk / tgv : null, dk, pdk: tgv ? dk / tgv : null, dg: tgv ? (dk >= tgv ? 'ĐẠT' : 'CHƯA ĐẠT') : '', sl, weeks: w, days, ...extra };
   };
@@ -1164,6 +1165,10 @@ function buildModel(R, cfg) {
   rv.bn = mk('bn', 'TỔNG BÊN NGOÀI', 'Bên Ngoài', tgBn, addD(['d11', 'bhmr', 'scn']), rv.d11.sl + rv.bhmr.sl + rv.scn.sl);
   rv.tong = mk('tong', 'TỔNG DOANH THU ' + me.tinhName.toUpperCase(), '', tg.bt != null && tgBn != null ? tg.bt + tgBn : null,
     rv.bt.days.map((v, i) => v + rv.bn.days[i]), rv.bt.sl + rv.bn.sl);
+  if (me.chotDt) {   // tổng dự kiến = cộng dự kiến từng dòng khi các dòng chốt khác ngày
+    const fix = (r, parts) => { r.dk = sum(parts.map(k => rv[k].dk)); r.pdk = r.tg ? r.dk / r.tg : null; r.dg = r.tg ? (r.dk >= r.tg ? 'ĐẠT' : 'CHƯA ĐẠT') : ''; };
+    fix(rv.bn, ['d11', 'bhmr', 'scn']); fix(rv.tong, ['bt', 'bn']);
+  }
 
   // ---------- góp ý theo thợ ----------
   const gy = R.gopy;
@@ -2091,6 +2096,7 @@ if (typeof module !== 'undefined') module.exports = PPT;
     // doanh thu
     h += `<div class="card"><div class="card-h"><h2>IV – V. Doanh thu bên trong / bên ngoài</h2><span class="sub">Dự kiến cuối tháng = Lũy kế ÷ ${m.CH} × ${m.DIM} · tiến độ thời gian ${F.pct(m.td)}</span></div>${revTable(['ch', 'ckt', 'tv', 'bt', 'd11', 'bhmr', 'scn', 'bn', 'tong'], m)}
       ${m.tg.bt == null ? `<div class="card-b note">Chưa có target Bên Trong (nhập ở tab <b>Dữ liệu nguồn & Cấu hình</b>). Target 1Đ1 / BHMR: ${m.tgSrc.d11 || 'chưa có'} · SCDV: ${m.tgSrc.scn}.</div>` : ''}
+      ${m.me.chotDt && m.me.chotDt.bt ? `<div class="card-b note">Doanh thu Bên Trong (4260) lũy kế đến ${String(m.me.chotDt.bt).padStart(2, '0')}/${String(m.me.thang).padStart(2, '0')}: report 4260 bị khóa từ 12/2026 (chuyển sang baocao.dienmayxanh.com). Dự kiến Bên Trong tính theo ${m.me.chotDt.bt} ngày; SCDV, đúng hẹn, 319 tính đến ngày ${m.me.chot}.</div>` : ''}
       ${m.tgVt ? `<div class="card-b note">Target base theo file target T12.2026 &amp; 2027 (kho Tuy Hòa KGP). Target vượt trội: Bên Trong ${F.tr(m.tgVt.bt)} · 1Đ1 ${F.tr(m.tgVt.d11)} · BHMR ${F.tr(m.tgVt.bhmr)} · Sửa chữa khách lẻ ${F.tr(m.tgVt.scn)}${m.tgVt.bhuqBase ? ` · Bảo hành ủy quyền: base ${F.tr(m.tgVt.bhuqBase)} / vượt trội ${F.tr(m.tgVt.bhuq)} (chưa có số thực đạt)` : ''}.</div>` : ''}</div>`;
     // charts
     const items = ['ch', 'ckt', 'tv', 'd11', 'bhmr', 'scn'].map((k, i) => ({ l: rv[k].label.replace(' (CE_TAINHA_TUVAN)', '').replace(' (45% giá bán)', ' (45%)'), v: rv[k].lk, t: F.tr(rv[k].lk), c: i < 3 ? 'var(--s1)' : 'var(--s2)' }));
