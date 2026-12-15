@@ -1236,7 +1236,7 @@ function buildModel(R, cfg) {
   // ---------- chất lượng bên ngoài (jobcard) ----------
   const jb = (lab, muc, j) => ({ lab, muc, tong: j.tong, n1: j.n1, n2: j.n2, ty1: j.tong ? j.n1 / j.tong : null, ty2: j.tong ? j.n2 / j.tong : null, tb: j.tb,
     vung: j.vung && j.vung.tong ? j.vung.n1 / j.vung.tong : null, dg: j.tong ? (j.n1 / j.tong >= 0.98 ? 'ĐẠT' : 'CHƯA ĐẠT') : '', fast: j.fast, std: j.std, list: j.list, src: j.src, dang: j.dang });
-  const bnq = [jb('1 ĐỔI 1 – Thợ ĐMX (tại nhà)', '98% trong 3 ngày', R.jc.d11), jb('BẢO HÀNH TRỌN ĐỜI', '98% trong 7 ngày', R.jc.td)];
+  const bnq = [jb('1 ĐỔI 1 – Thợ ĐMX (tại nhà)', '98% trong 3 ngày', R.jc.d11), jb('BẢO HÀNH TRỌN ĐỜI', `98% trong ${R.jc.td && R.jc.td.fast || 7} ngày`, R.jc.td)];
 
   // ---------- siêu thị ----------
   const stRows = R.st.map(s => ({ ...s, d11_45: s.d11_100 * 0.45, tong: s.d11_100 * 0.45 + s.bh })).sort((a, b) => (a.ngoai ? 1 : 0) - (b.ngoai ? 1 : 0) || (a.off ? 1 : 0) - (b.off ? 1 : 0) || b.tong - a.tong);
