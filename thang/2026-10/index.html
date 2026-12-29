@@ -1193,7 +1193,7 @@ function buildModel(R, cfg) {
       xl: xepLoai(tl, tlTr), xl2: xepLoai(tl2, tlTr),
       dhTong: p.tong, dhTre: p.tre, dhDoi: p.doi, v319: t3 ? t3.tot : 0, bhx: t3 && t3.tot ? t3.bhx / t3.tot : null,
       scDon: sum(sc.map(x => x.don)), scDt: sum(sc.map(x => x.dt)) };
-  }).sort((a, b) => (b.tl ?? -1) - (a.tl ?? -1));
+  }).sort((a, b) => ((b.tl ?? -1) - (a.tl ?? -1)) || (b.dg - a.dg));
   const PCL = R.sao.pcl || null;
   const agg = (rows, key) => {
     const o = { n: rows.length, bh: sum(rows.map(r => r.bh)), s: [0, 1, 2, 3, 4].map(i => sum(rows.map(r => r.s[i]))), diem: sum(rows.map(r => r.diem)),
@@ -1211,6 +1211,7 @@ function buildModel(R, cfg) {
   sao.kho = R.saoKho || null;   // điểm theo kho lấy từ CRM Tận Tâm khi chưa có file sao từng thợ
   if (!sao.has && sao.kho) sao.py = sao.kho.spv;
   sao.pcl = PCL; if (PCL && PCL.kho[me.khoBH]) sao.py = PCL.kho[me.khoBH].spv;   // sao chi nhánh kho BHSC theo phòng chất lượng
+  if (R.sao.src === 'tms') { sao.tms = R.sao.tms || {}; sao.py = sao.kho ? sao.kho.spv : null; }   // sao từng thợ lấy từ TMS (trung bình sao KH chấm) – KPI kho vẫn theo CRM
   sao.kpi = (R.meta && R.meta.kpiPv) || cfg.kpi.pv; sao.tlht = sao.py != null ? sao.py / sao.kpi : null; sao.dg = sao.py == null ? '' : sao.py >= sao.kpi ? 'ĐẠT' : 'CHƯA ĐẠT';
 
   // ---------- chất lượng bên trong ----------
@@ -1218,7 +1219,7 @@ function buildModel(R, cfg) {
   const ev = (v, k) => v == null ? '' : v >= k ? 'ĐẠT' : 'CHƯA ĐẠT';
   const crit = [];
   const pv = sao.py != null ? sao.py : null;
-  crit.push({ key: 'pv', lab: 'PHỤC VỤ (Sao phục vụ)', coso: sao.has ? `Sao phục vụ ${me.tinhName} (data hệ thống)` : sao.kho ? `CRM Tận Tâm kho ${sao.kho.kho} (${sao.kho.ngay}): điểm 5 sao ${sao.kho.d5} · than phiền ${sao.kho.tp} · ${sao.kho.nhom}` : 'Chưa có file sao phục vụ', miss: pv == null,
+  crit.push({ key: 'pv', lab: 'PHỤC VỤ (Sao phục vụ)', coso: sao.has && !sao.tms ? `Sao phục vụ ${me.tinhName} (data hệ thống)` : sao.kho ? `CRM Tận Tâm kho ${sao.kho.kho} (${sao.kho.ngay}): điểm 5 sao ${sao.kho.d5} · than phiền ${sao.kho.tp} · ${sao.kho.nhom}` : 'Chưa có file sao phục vụ', miss: pv == null,
     month: pv, kpi: sao.kpi, fmt: 'sao', weeks: W.map(w => w.tong && pv != null ? pv : null) });
   const dhV = dm.tong ? 1 - (dm.tre + (R.ksnb ? R.ksnb.khongXn : 0)) / dm.tong : null;
   const ks = R.ksnb || null;
@@ -2169,6 +2170,7 @@ if (typeof module !== 'undefined') module.exports = PPT;
     const tl = v => v == null ? '–' : `<span class="bar"><i style="width:${Math.min(100, v * 100)}%;background:${v >= 0.6 ? 'var(--xl1)' : v >= 0.5 ? 'var(--xl2)' : v >= 0.3 ? 'var(--xl3)' : 'var(--xl5)'}"></i><span>${F.pct(v)}</span></span>`;
     const pk = s.pcl && s.pcl.kho;
     let h = s.has ? (pk ? `<div class="banner info">Sao phục vụ theo file phòng chất lượng (${E(s.pcl.ky)}): chi nhánh BHSC ${m.me.khoBH} <b>${F.vi(pk[m.me.khoBH].spv, 2)} sao</b> (${E(pk[m.me.khoBH].nhom)}, tiếp cận ${F.pct(pk[m.me.khoBH].tl)} · ${pk[m.me.khoBH].dg}/${pk[m.me.khoBH].notifi})${pk[m.me.khoBD] ? ` · chi nhánh BDĐK ${m.me.khoBD} <b>${F.vi(pk[m.me.khoBD].spv, 2)} sao</b> (${E(pk[m.me.khoBD].nhom)}, tiếp cận ${F.pct(pk[m.me.khoBD].tl)})` : ''} · gộp ${s.rows.filter(r => r.notifi).length} thợ có đánh giá ${F.vi(s.tot.spv, 2)} sao. Sao từng thợ = công thức PCL (tiếp cận quy đổi + tỉ lệ đơn hàng − than phiền − trễ hẹn), không phải trung bình số sao.</div>` : '') : s.kho ? `<div class="banner">Sao phục vụ kho ${s.kho.kho} theo CRM Tận Tâm (${s.kho.ngay}): <b>${F.vi(s.kho.spv, 2)} sao</b> / KPI ${F.vi(s.kpi, 2)} · điểm 5 sao ${s.kho.d5} · than phiền ${s.kho.tp} · ${s.kho.dg}/${s.kho.notifi} KH đánh giá, ${s.kho.s.join(' / ')} (5★→1★). Chưa có file sao từng thợ nên bảng thợ để trống.</div>` : `<div class="banner">Chưa có file sao phục vụ (.xls xuất hệ thống). Các cột sao đang để trống.</div>`;
+    if (s.tms) h = `<div class="banner info">Số sao từng thợ lấy từ TMS – Điểm hài lòng thợ ĐMX (${E(s.tms.ky || '')}, cập nhật ${E(s.tms.ngay || '')}): ${F.vi(s.tot.dg)} đơn KH đánh giá, ${s.tot.s.join(' / ')} (5★→1★). Cột Sao PV từng thợ = điểm KH hài lòng trên TMS (trung bình số sao).${s.kho ? ` Sao phục vụ tính KPI vẫn theo CRM Tận Tâm kho ${s.kho.kho} (${E(s.kho.ngay)}): <b>${F.vi(s.kho.spv, 2)} sao</b> (công thức có tỉ lệ tiếp cận, ${s.kho.dg}/${s.kho.notifi} KH đánh giá).` : ''} TMS không có số notifi nên cột Notifi / Tiếp cận / Xếp loại để trống.</div>`;
     h += `<div class="kpis">${kpiCard({ l: 'Sao phục vụ ' + m.me.tinhName, v: s.py != null ? F.vi(s.py, 2) + '<small>★</small>' : '–', s: `KPI ${F.vi(s.kpi, 2)} · TLHT ${F.pct(s.tlht)}`, cls: s.dg === 'ĐẠT' ? 'good' : s.dg ? 'bad' : '', f: s.dg ? pill(s.dg) : '' })}
       ${kpiCard({ l: 'Tỉ lệ tiếp cận', v: F.pct(s.tot.tl2), s: `${F.vi(s.tot.dg)} đánh giá / ${F.vi(s.tot.notifi)} notifi` })}
       ${kpiCard({ l: 'Phiếu bị trừ', v: s.tot.loi, s: m.gy.has ? `đối chiếu file góp ý đến ${F.dm(m.gy.cut)}` : 'chưa có file góp ý', cls: s.tot.loi ? 'bad' : 'good' })}
