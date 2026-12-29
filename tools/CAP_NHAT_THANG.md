@@ -61,3 +61,10 @@ Lưu ý: tool Chrome cắt kết quả dài và chặn chuỗi base64 → tải 
 - Trường: UserName, FullName, WorkStoreName, DepartmentName, OneStar..FiveStar, TotalShipmentOrder (= ĐH đánh giá), TotalGPAQualityAssess (= điểm KH hài lòng, TB sao), UpdatedDate.
 - Ghi vào seed: `sao = {has:true, src:'tms', tms:{ky, ngay}, nv:{u:{nay:{s:[5★..1★], notifi:0, dg, spv:GPA}}}}`; thợ BDĐK (kho 34290) thêm vào roster với pb 'BDĐK'.
 - App: khi `sao.src==='tms'` thì KPI Phục vụ vẫn lấy `saoKho.spv` (CRM, công thức có tiếp cận), cột Sao PV từng thợ = GPA TMS; TMS không có notifi nên Tiếp cận/Xếp loại để trống.
+
+
+## "cập nhập" = làm đủ phần SAO PHỤC VỤ TỪNG THỢ (anh dặn 29/12/2026)
+1. TMS QualityAssessPoint (kho 33286 + 34290): số lượt 1–5 sao, số đánh giá. Chọn kho qua Vùng 74 rồi BỎ vùng, giữ kho, mới ra dữ liệu.
+2. File "BAO CAO SAO PHUC VU NHAN VIEN BHSC - BDDK DNB - NTB T{m}" anh gửi: tổng đơn, đã gửi, tiếp cận, điểm, than phiền, đơn trễ, sao, xếp loại. Tháng trước cấp kho: CRM diem-phuc-vu-tan-tam.
+3. Ghi `sao.nv[u].nay` {s, notifi, dg, spv, dp, d5, tp, tre, don, hang, xl, gpa}, `sao.nv[u].truoc` = tháng trước, `sao.pcl.grp`, `sao.vung` = tên file vùng. Có `sao.vung` thì trang dùng xếp loại chính thức; KPI kho vẫn theo CRM (`saoKho`).
+4. Cập nhật cùng lúc: trang này, link Google + Excel "TONG QUAN T11-T12…" (sheet SPV.Nv, CL TỪNG NV, TỔNG QUAN TỪNG NV) và ảnh "SAO PHUC VU NHAN VIEN TUY HOA PHU YEN".
